@@ -1,0 +1,34 @@
+name: Acalign release
+on:
+  push:
+    branches: [main]
+    paths: ['acalign.lua']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - name: Validate tag and generate manifest
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re
+          b=pathlib.Path('acalign.lua').read_bytes()
+          version=re.search(rb'(?m)^-- @version[ \t]+(\d+\.\d+\.\d+)[ \t]*\r?$',b).group(1).decode()
+          tag='v'+version
+          with open(os.environ['GITHUB_ENV'],'a') as out: print('RELEASE_TAG='+tag,file=out)
+          url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/releases/download/'+tag+'/acalign.lua'
+          pathlib.Path('acalign.json').write_text(json.dumps(dict(version=version,url=url,sha256=hashlib.sha256(b).hexdigest()),indent=2))
+          PY
+      - name: Build Windows x64
+        run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o Acalign_Center.exe .
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes acalign.lua acalign.json Acalign_Center.exe

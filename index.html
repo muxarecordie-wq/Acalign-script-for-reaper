@@ -1,0 +1,35 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Acalign Center</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101316;color:#f4f6fa;font:15px "Segoe UI",sans-serif}main,header{max-width:1120px;margin:auto;padding:0 4%}header{display:flex;align-items:center;gap:12px;padding-block:22px;border-bottom:1px solid #303439;font-size:21px;font-weight:650}header small{font-size:12px;color:#99a7b3}#wave{color:#61e0b5;font:bold 29px monospace;letter-spacing:-5px;padding-right:6px}#exit{margin-left:auto}button,input{color:inherit;font:inherit;border:1px solid #434951;background:#242a30;border-radius:7px;padding:9px 14px}button{cursor:pointer;font-weight:550;font-size:14px}button:hover{background:#37414a}button:disabled{opacity:.38;cursor:default}button.prime{background:#76e3bd;color:#10271e;border-color:transparent}button.prime:hover{background:#9df3d4}section{margin:22px 0;background:#191d21;border:1px solid #30363c;border-radius:14px;padding:23px}h2{font-size:21px;letter-spacing:-.4px;margin:0}p,label,small{font-size:14px;line-height:1.55;color:#abb6c0}label{display:block;margin:20px 0 7px}input{flex:1;min-width:190px;background:#101316}input:focus{outline:2px solid #76e3bd}div.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}#current,#ai,.green{color:#79e3bc}.amber{color:#f6c37c}#status{margin:16px 0;overflow-wrap:anywhere;white-space:pre-line}#path{user-select:all;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;text-align:left}td,th{border-top:1px solid #30363c;padding:11px 5px}th{font-size:13px;font-weight:500;color:#aab5bf}a{color:#d7e3ed;text-decoration:none}a:hover{text-decoration:underline;color:#79e3bc}#gpu{color:#d2dde4}#feedback{margin:12px 0}#feedback:empty{display:none}#exit{background:none;border:none;color:#b8c2cd}section>:last-child{margin-bottom:0} @media(max-width:620px){main{padding:0 8px}section{padding:14px}td{word-break:break-word;font-size:13px}header small{display:none}}
+</style>
+<header><span id="wave">▂▅▇▃▆▂</span>Acalign Center <small>0.1.0 beta</small><button id="exit">Выход</button></header>
+<main><section><div class="line spread"><h2>Скрипт REAPER</h2><span id="current"></span></div>
+<label for="source">Публичный GitHub (владелец/репозиторий), URL манифеста или путь к папке</label>
+<div class="line"><input id="source" placeholder="Оставь пустым для встроенной версии 0.21.0" spellcheck="false"><button id="check">Проверить версию</button></div>
+<div id="status" role="status">Для первой установки проверь встроенную версию.</div>
+<div class="line"><button class="prime" id="install" disabled>Установить скрипт</button><button id="undo" disabled>Откатить</button><button id="folder">Открыть папку</button></div>
+<p>Один раз добавь в REAPER через Actions → Load ReaScript:<br><span id="path"></span></p></section>
+<section><div class="line spread"><h2>Words RU и CUDA</h2><button id="libs">Проверить компоненты</button></div>
+<p><span id="ai"></span> · <span id="gpu"></span></p><p id="feedback" role="status"></p>
+<table><thead><tr><th>Компонент</th><th>Локально</th><th>На сайте</th></tr></thead><tbody id="list"></tbody></table>
+<p>Сравнение с Hugging Face и PyPI. Другая версия не обязательно совместима. Модель и библиотеки не заменяются автоматически.</p></section></main>
+<script>
+const $=id=>document.getElementById(id), txt=(id,v)=>$(id).textContent=v;
+let state={},busy=false;
+async function api(action){const r=await fetch(location.pathname,{method:'POST',headers:{'X-Center':'1','Content-Type':'application/json'},body:JSON.stringify({action,source:$('source').value,hash:state.hash})});if(!r.ok)throw Error();return r.json()}
+function controls(){document.querySelectorAll('button,input').forEach(el=>el.disabled=busy);$('install').disabled=busy||!state.available||state.same||state.source!==$('source').value.trim();$('undo').disabled=busy||!state.backup}
+async function run(a){
+ if(busy)return;
+ if(a==='install'&&!confirm('Установить Acalign '+state.available+'? Закрой Acalign в REAPER. Устанавливай Lua только из доверенного источника.\n\n'+(state.source||'Встроенный файл')+'\nSHA-256: '+state.hash))return;
+ if(a==='undo'&&!confirm('Вернуть версию '+state.backup+'? Закрой скрипт в REAPER.'))return;
+ busy=true;controls();if(a==='libs')txt('feedback','Сверяю версии и контрольную сумму модели…');if(a==='check')txt('status','Проверяю источник…');
+ try{const x=await api(a);state=x;if(a==='quit'){document.body.textContent='Acalign Center завершён. Окно можно закрыть.';window.close();return}
+ if(a==='init'){$('source').value=x.source;txt('gpu',x.gpu)}
+ txt('current',x.installed?'В Center: '+x.installed:'В Center не установлен');txt('undo',x.backup?'Вернуть '+x.backup:'Откатить');txt('path',x.path);txt('ai',x.ai||'Локальный движок не найден');
+ if(x.error)txt('status',x.error);else if(a==='check')txt('status',x.same?'Уже установлена эта сборка.':'Готова к установке: '+x.available+'  ·  SHA-256: '+x.hash.slice(0,12)+'…');
+ else if(['install','undo'].includes(a))txt('status','Установлена версия '+x.installed+'. Перезапусти скрипт в REAPER.');
+ if(x.rows){$('list').replaceChildren();for(const r of x.rows){const tr=$('list').insertRow(),link=document.createElement('a');link.href=r.Link;link.rel='noopener noreferrer';link.target='_blank';link.textContent=r.Name+' ↗';tr.insertCell().append(link);tr.insertCell().textContent=r.Local;const td=tr.insertCell();td.textContent=r.Remote;if(a==='libs')td.className=r.Remote===r.Local||r.Remote==='SHA совпадает'?'green':'amber'}txt('feedback',a==='libs'?'Сверка завершена. Проверка драйвера NVIDIA показывает только локальную версию.':'')}
+ }catch(e){txt('status','Нет связи с приложением. Запусти Center повторно.');txt('feedback','')}finally{busy=false;controls()}}
+for(const id of ['check','install','undo','folder','libs','exit'])$(id).onclick=()=>run(id==='exit'?'quit':id);
+$('source').oninput=()=>{controls();txt('status','Проверь выбранный источник перед установкой.')};setInterval(()=>api('ping').catch(()=>{}),30000);run('init')
+</script></html>
