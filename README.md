@@ -14,7 +14,9 @@ Match acapella with back
 
 ## Для владельца репозитория
 
-Подключать для загрузки без авторизации можно только публичный репозиторий. Не публикуйте приватные материалы и ключи. Для первой публикации отправьте тег v0.21.0 на коммит с этими файлами (git tag v0.21.0 и git push origin v0.21.0). Для следующей измените acalign.lua и строку -- @version X.Y.Z, сохраните коммит и отправьте новый тег vX.Y.Z. Нужны разрешённые GitHub Actions с правом записи релизов. Не создавайте другой latest-релиз без acalign.json. Устанавливаемые файлы — только Lua. Обновления из чата нужно сначала внести в репозиторий; связи с историей переписки нет.
+Для обновлений через Releases введите в Center: `muxarecordie-wq/Acalign-script-for-reaper`. Пока нет первого релиза, доступен прямой манифест: https://raw.githubusercontent.com/muxarecordie-wq/Acalign-script-for-reaper/main/acalign.json
+
+При изменении acalign.lua увеличьте номер -- @version X.Y.Z и обновите версию и SHA-256 в корневом acalign.json. Отправка скрипта в main запускает Acalign release. Ручной запуск: Actions → Acalign release → Run workflow (только если релиза этой версии ещё нет). Тег создаётся при публикации. Нужны разрешённые GitHub Actions с правом записи релизов. Не создавайте другой latest-релиз без acalign.json. Устанавливаемые файлы — только Lua. Обновления из чата нужно сначала внести в репозиторий; связи с историей переписки нет.
 
 Сборка из корня исходников (Linux, Go 1.24+):
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o Acalign_Center.exe .
